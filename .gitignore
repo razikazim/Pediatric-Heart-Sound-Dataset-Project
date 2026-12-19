@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.wav
+*.zip
+*.rar
+training_data/
+outputs/features_recording.csv
+outputs/pred_patient_cv.csv
+outputs/*.pkl
+outputs/manuscript/
+outputs_seed1/

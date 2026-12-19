@@ -1,0 +1,13 @@
+target,features (no audio),n_patients,cv_auc_mean,sd_over_repeats
+"murmur (Present vs Absent, Unknown excluded)",campaign,874,0.541,0.0
+"murmur (Present vs Absent, Unknown excluded)",valves_present,874,0.534,0.003
+"murmur (Present vs Absent, Unknown excluded)",campaign+valves,874,0.574,0.001
+"murmur (Present vs Absent, Unknown excluded)","demographics (age group, sex, height, weight)",874,0.554,0.006
+murmur (Unknown counted as Present),campaign,942,0.549,0.0
+murmur (Unknown counted as Present),valves_present,942,0.572,0.008
+murmur (Unknown counted as Present),campaign+valves,942,0.607,0.001
+murmur (Unknown counted as Present),"demographics (age group, sex, height, weight)",942,0.595,0.004
+outcome (Abnormal vs Normal),campaign,942,0.503,0.008
+outcome (Abnormal vs Normal),valves_present,942,0.572,0.004
+outcome (Abnormal vs Normal),campaign+valves,942,0.563,0.009
+outcome (Abnormal vs Normal),"demographics (age group, sex, height, weight)",942,0.589,0.005

@@ -1,0 +1,5 @@
+valve,n_patients,n_murmur,auroc
+AV,748,151,0.85
+PV,731,145,0.881
+TV,700,141,0.889
+MV,803,172,0.875
