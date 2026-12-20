@@ -67,13 +67,31 @@ def features(stem):
     return o
 
 
+def one(path):
+    from pathlib import Path
+    w = Path(path)
+    pid, site = w.stem.split("_", 1)
+    r = features(str(w.with_suffix("")))
+    r.update(rec=w.stem, id=pid, site=site.split("_")[0])
+    return r
+
+
 def main():
+    wavs = sorted(DATA.glob("*.wav"))
+    if not wavs:
+        raise SystemExit(f"No .wav files found in '{DATA.resolve()}'. Set CIRCOR_DIR to the unpacked training_data folder.")
+    import os, time
+    from concurrent.futures import ProcessPoolExecutor
+    workers = int(os.environ.get("WORKERS", max(1, (os.cpu_count() or 2) - 1)))
+    print(f"{len(wavs)} recordings, {workers} worker(s)", flush=True)
+    t0 = time.time()
     rows = []
-    for w in sorted(DATA.glob("*.wav")):
-        pid, site = w.stem.split("_", 1)
-        r = features(str(w.with_suffix("")))
-        r.update(rec=w.stem, id=pid, site=site.split("_")[0])
-        rows.append(r)
+    with ProcessPoolExecutor(workers) as ex:
+        for i, r in enumerate(ex.map(one, [str(w) for w in wavs], chunksize=8), 1):
+            rows.append(r)
+            if i % 100 == 0 or i == len(wavs):
+                el = time.time() - t0
+                print(f"  {i}/{len(wavs)}  {el:.0f}s elapsed, ~{el / i * (len(wavs) - i):.0f}s left", flush=True)
     F = pd.DataFrame(rows)
     F.to_csv(OUT / "features_recording.csv", index=False)
     const = [c for c in F.columns if c not in ("rec", "id", "site") and F[c].nunique() <= 1]

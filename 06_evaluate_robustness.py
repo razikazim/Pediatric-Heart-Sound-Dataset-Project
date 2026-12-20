@@ -1,4 +1,4 @@
-"""Step 6. Robustness evaluation with patient-level bootstrap 95% confidence intervals.
+"""Step 6. Robustness evaluation with child-level (cluster) bootstrap 95% confidence intervals.
 
 Metrics: AUROC, AUPRC, and unweighted mean sensitivity (UMS = mean of sensitivity and specificity).
 UMS operating point: Youden threshold chosen on each method's natural-condition predictions, then
@@ -23,7 +23,7 @@ import pandas as pd
 from scipy.stats import rankdata
 from sklearn.metrics import average_precision_score, roc_curve
 
-from common import N_REMOVE, N_DRAWS, OUT, SEED, load_patients
+from common import N_REMOVE, N_DRAWS, OUT, SEED, cluster_resamples, load_patients
 
 BASELINE = "gbt_mean"
 
@@ -52,10 +52,12 @@ def youden(y, p):
     return thr[np.argmax(tpr - fpr)]
 
 
-def eval_group(y, plists, thrs, B, rng):
-    """plists: method -> list of probability vectors (one per random draw). Returns result rows."""
+def eval_group(y, plists, thrs, B, rng, groups):
+    """plists: method -> list of probability vectors (one per random draw). Returns result rows.
+
+    groups: child id of every row; the bootstrap resamples children, so both encounters of a child stay together."""
     n = len(y)
-    idx = rng.integers(0, n, (B, n))
+    idx = cluster_resamples(groups, B, rng)
     est, boot = {}, {}
     for m, pl in plists.items():
         for met, f in METRICS.items():
@@ -102,11 +104,11 @@ def run(boot, seed, pred_path, out_path):
             if len(np.unique(yg)) < 2:
                 continue
             plists = {m: [P.loc[gids, (m, "natural")].values] for m in methods}
-            for r in eval_group(yg, plists, thr, boot, rng):
+            for r in eval_group(yg, plists, thr, boot, rng, pat.loc[gids, "person"].values):
                 all_rows.append(dict(target=tname, group=gname, **r))
         for n in N_REMOVE:
             plists = {m: [P.loc[ids, (m, f"remove{n}_draw{d}")].values for d in range(N_DRAWS)] for m in methods}
-            for r in eval_group(y_all, plists, thr, boot, rng):
+            for r in eval_group(y_all, plists, thr, boot, rng, pat.loc[ids, "person"].values):
                 all_rows.append(dict(target=tname, group=f"remove{n}", **r))
         print("target", tname, "done", flush=True)
     res = pd.DataFrame(all_rows)

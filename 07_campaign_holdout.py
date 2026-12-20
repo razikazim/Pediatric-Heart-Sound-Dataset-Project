@@ -16,7 +16,7 @@ import os
 import numpy as np
 import pandas as pd
 
-from common import OUT, SEED, VALVES, load_features, load_patients, valve_tensor
+from common import OUT, SEED, VALVES, cluster_resamples, load_features, load_patients, valve_tensor
 from models import attn_fit_predict, gbt_valve_predict, late_fusion, pooled_gbt_predict
 
 import importlib.util
@@ -28,9 +28,8 @@ sys.modules["evalmod"] = ev
 spec.loader.exec_module(ev)
 
 
-def bootstrap(y, p, B, rng):
-    n = len(y)
-    idx = rng.integers(0, n, (B, n))
+def bootstrap(y, p, B, rng, groups):
+    idx = cluster_resamples(groups, B, rng)
     out = {}
     for name, f in (("auroc", ev.auroc), ("auprc", ev.auprc)):
         est = f(y, p)
@@ -39,10 +38,9 @@ def bootstrap(y, p, B, rng):
     return out
 
 
-def paired_diff(y, p, q, B, rng):
-    """AUROC(p) - AUROC(q) on the same bootstrap resamples of the test patients."""
-    n = len(y)
-    idx = rng.integers(0, n, (B, n))
+def paired_diff(y, p, q, B, rng, groups):
+    """AUROC(p) - AUROC(q) on the same bootstrap resamples of the test children."""
+    idx = cluster_resamples(groups, B, rng)
     d = np.array([ev.auroc(y[i], p[i]) - ev.auroc(y[i], q[i]) if y[i].min() != y[i].max() else np.nan for i in idx])
     return ev.auroc(y, p) - ev.auroc(y, q), *np.nanpercentile(d, [2.5, 97.5])
 
@@ -84,7 +82,7 @@ def main():
         preds["pooled_audio+shortcuts"] = pooled_gbt_predict(Xshort, y, tr, te, SEED)
         ids = pat.id.values[te]
         for method, p in preds.items():
-            res = bootstrap(yt, p, B, rng)
+            res = bootstrap(yt, p, B, rng, pat.person.values[te])
             within = np.nan
             if method in cv.columns:
                 w = cv.loc[ids, method].values
@@ -92,7 +90,7 @@ def main():
             if method == "gbt_mean":
                 dd = (0.0, 0.0, 0.0)
             else:
-                dd = paired_diff(yt, p, preds["gbt_mean"], B, rng)
+                dd = paired_diff(yt, p, preds["gbt_mean"], B, rng, pat.person.values[te])
             rows.append(dict(direction=direction, method=method, n_test=len(te), n_pos=int(yt.sum()),
                              auroc=res["auroc"][0], auroc_lo=res["auroc"][1], auroc_hi=res["auroc"][2],
                              auprc=res["auprc"][0], auprc_lo=res["auprc"][1], auprc_hi=res["auprc"][2],

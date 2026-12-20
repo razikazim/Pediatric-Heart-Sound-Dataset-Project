@@ -68,6 +68,18 @@ def removal_keep(M, gidx, n_remove, draw, seed=None):
     return keep
 
 
+def cluster_resamples(groups, B, rng):
+    """B bootstrap resamples that draw whole children (clusters), not single encounters.
+
+    groups: one child id per row. Returns a list of B integer index arrays (lengths can differ a little,
+    because children have one or two encounters). The same resamples must be used for every method."""
+    groups = np.asarray(groups)
+    _, inv = np.unique(groups, return_inverse=True)
+    members = [np.flatnonzero(inv == k) for k in range(inv.max() + 1)]
+    m = len(members)
+    return [np.concatenate([members[k] for k in rng.integers(0, m, m)]) for _ in range(B)]
+
+
 def conditions():
     """(name, n_remove, draw) for the natural condition and every simulated removal."""
     out = [("natural", 0, 0)]

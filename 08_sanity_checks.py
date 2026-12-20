@@ -33,7 +33,14 @@ def main():
     for r in range(N_REPEATS):
         f = pat[f"fold_r{r}"]
         assert set(f.unique()) == set(range(N_FOLDS)), f"repeat {r}: folds missing"
-    print("splits OK: one fold per patient per repeat")
+    print("splits OK: one fold per encounter per repeat")
+    assert "person" in pat.columns, "patients_splits.csv has no 'person' column: re-run step 01"
+    for r in range(N_REPEATS):
+        assert (pat.groupby("person")[f"fold_r{r}"].nunique() == 1).all(), f"a child is split across folds (repeat {r})"
+    for col in ("holdout_2014to2015", "holdout_2015to2014"):
+        side = pat[pat[col].isin(["train", "test"])].groupby("person")[col].nunique()
+        assert (side == 1).all(), f"a child is on both sides of {col}"
+    print(f"grouping OK: {pat.person.nunique()} children in {len(pat)} encounters; no child crosses a fold or a campaign test")
 
     pred = pd.read_csv(OUT / "pred_patient_cv.csv", dtype={"id": str})
     n_conds = len(conditions())

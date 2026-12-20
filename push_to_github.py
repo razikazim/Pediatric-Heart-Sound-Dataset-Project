@@ -24,8 +24,9 @@ OUT = HERE / "outputs"
 
 CODE = ["common.py", "models.py", "README.md", "requirements.txt", "run_all.sh", "push_to_github.py"]
 CODE_GLOB = ["[0-9][0-9]_*.py"]
-EXCLUDE = {"09_make_figures.py", "10_build_manuscript.py"}   # kept local on purpose
-RESULTS = ["shortcut_audit.csv", "per_valve_auroc.csv", "results_robustness.csv", "results_campaign_shift.csv"]
+EXCLUDE = {"09_make_figures.py", "10_build_manuscript.py",              # kept local on purpose
+           "11_equivalence_tests.py", "12_cnn_baseline.py", "13_bmd_transfer.py"}   # Q1 work, not published yet
+RESULTS = ["shortcut_audit.csv", "per_valve_auroc.csv", "results_robustness.csv", "results_campaign_shift.csv"]   # aggregate tables only; no BMD-HS audio or features
 FIGURE_SUFFIXES = {".png", ".csv"}
 
 GITIGNORE = """__pycache__/
